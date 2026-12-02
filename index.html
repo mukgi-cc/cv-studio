@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CV Studio</title>
+<meta name="description" content="Edit a LaTeX resume or CV in your browser with simple form fields, preview it live, and save it as a PDF.">
+<link rel="icon" type="image/svg+xml" href="assets/logo-m-nodes.svg">
+<link rel="stylesheet" href="styles.css">
+<style id="pg">@page{size:letter;margin:.5in}</style>
+</head>
+<body>
+<div class="app">
+  <div class="bar">
+    <h1>CV Studio</h1>
+    <button id="up">Upload .tex</button>
+    <input id="file" type="file" accept=".tex,.txt,text/plain" hidden>
+    <button id="smp">Load sample</button>
+    <span id="fn"></span>
+    <span class="sp"></span>
+    <select id="mg" title="Page margins">
+      <option value="auto">Margins: auto</option>
+      <option value="0.5">0.5 in</option>
+      <option value="0.75">0.75 in</option>
+      <option value="1">1 in</option>
+    </select>
+    <button id="tg">Source</button>
+    <button id="pr" class="pri">Print / Save as PDF</button>
+  </div>
+  <div class="wrap" id="wrap">
+   
+    <div class="ed fields" id="ed">
+        <div class="tabs"><button id="tf" class="on">Fields</button><button id="tr">LaTeX</button></div>
+        <div class="form" id="form"></div>
+        <textarea id="src" spellcheck="false" placeholder="Paste LaTeX here, or upload a .tex file…"></textarea>
+      </div>
+
+    <div class="view" id="view"><div class="sheet" id="sheet"></div></div>
+  </div>
+</div>
+<script src="viewer.js"></script>
+<script src="fields.js"></script>
+</body>
+</html>

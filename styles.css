@@ -1,0 +1,453 @@
+:root {
+  --bg: #f2f2ef;
+  --pn: #fff;
+  --fg: #1c1c1a;
+  --bd: #d4d4ce;
+  --ac: #2f5fd0;
+  --ac2: #fff;
+  box-sizing: border-box;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #1a1a19;
+    --pn: #262625;
+    --fg: #ececea;
+    --bd: #3d3d3a;
+    --ac: #7da2ff;
+    --ac2: #10131a;
+  }
+}
+
+:root[data-theme="dark"] {
+  --bg: #1a1a19;
+  --pn: #262625;
+  --fg: #ececea;
+  --bd: #3d3d3a;
+  --ac: #7da2ff;
+  --ac2: #10131a;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font: 14px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+}
+
+.app {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  padding: 10px 14px;
+  background: var(--pn);
+  border-bottom: 1px solid var(--bd);
+}
+
+.bar h1 {
+  font-size: 15px;
+  margin: 0 8px 0 0;
+}
+
+.bar .sp {
+  flex: 1;
+}
+
+button,
+select {
+  font: inherit;
+  color: var(--fg);
+  background: var(--pn);
+  border: 1px solid var(--bd);
+  border-radius: 8px;
+  padding: 6px 12px;
+  cursor: pointer;
+}
+
+button.pri {
+  background: var(--ac);
+  color: var(--ac2);
+  border-color: var(--ac);
+  font-weight: 600;
+}
+
+#fn {
+  opacity: .65;
+  font-size: 13px;
+}
+
+.wrap {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(260px, 36%) 1fr;
+  min-height: 0;
+}
+
+.wrap.noed {
+  grid-template-columns: 1fr;
+}
+
+.wrap.noed .ed {
+  display: none;
+}
+
+.ed {
+  border-right: 1px solid var(--bd);
+  min-height: 0;
+}
+
+textarea {
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+  border: 0;
+  resize: none;
+  padding: 12px;
+  background: var(--pn);
+  color: var(--fg);
+  font: 12px/1.5 ui-monospace, Menlo, Consolas, monospace;
+  outline: none;
+}
+
+.view {
+  overflow: auto;
+  padding: 16px 12px;
+  min-height: 0;
+}
+
+.drag .view {
+  outline: 2px dashed var(--ac);
+  outline-offset: -8px;
+}
+
+@media (max-width: 800px) {
+  .wrap {
+    grid-template-columns: 1fr;
+    grid-template-rows: 200px 1fr;
+  }
+
+  .ed {
+    border-right: 0;
+    border-bottom: 1px solid var(--bd);
+  }
+
+  .wrap.noed {
+    grid-template-rows: 1fr;
+  }
+}
+
+/* ---- form editor ---- */
+.ed {
+  display: flex;
+  flex-direction: column;
+}
+
+#src {
+  flex: 1;
+  min-height: 0;
+  height: auto;
+}
+
+.tabs {
+  display: flex;
+  gap: 6px;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--bd);
+  background: var(--pn);
+}
+
+.tabs button.on {
+  background: var(--ac);
+  color: var(--ac2);
+  border-color: var(--ac);
+}
+
+.ed.fields #src {
+  display: none;
+}
+
+.ed:not(.fields) .form {
+  display: none;
+}
+
+.form {
+  flex: 1;
+  overflow: auto;
+  padding: 12px;
+  background: var(--bg);
+  min-height: 0;
+}
+
+.form h3 {
+  margin: 16px 0 6px;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  opacity: .7;
+}
+
+.form .card {
+  background: var(--pn);
+  border: 1px solid var(--bd);
+  border-radius: 10px;
+  padding: 10px 12px;
+  margin-bottom: 10px;
+}
+
+.form .ttl {
+  font-weight: 600;
+  font-size: 13px;
+  margin-bottom: 4px;
+}
+
+.form label {
+  display: block;
+  font-size: 11px;
+  opacity: .65;
+  margin: 8px 0 2px;
+}
+
+.form input,
+.form .form-ta {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 6px 8px;
+  border: 1px solid var(--bd);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--fg);
+  font: 13px/1.4 system-ui, sans-serif;
+  outline: none;
+}
+
+.form textarea.form-ta {
+  height: auto;
+  min-height: 54px;
+  resize: vertical;
+  display: block;
+}
+
+.form input:focus,
+.form .form-ta:focus {
+  border-color: var(--ac);
+}
+
+.form .bad {
+  border-color: #d33;
+}
+
+.form .row {
+  display: flex;
+  gap: 6px;
+  align-items: flex-start;
+  margin-top: 6px;
+}
+
+.form .row .form-ta {
+  flex: 1;
+}
+
+.form .x {
+  padding: 2px 9px;
+}
+
+.form .add {
+  margin-top: 8px;
+  font-size: 12px;
+}
+
+.form .two {
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  gap: 8px;
+}
+
+.form .two.eq {
+  grid-template-columns: 1fr 1fr;
+}
+
+.form .note {
+  font-size: 12px;
+  opacity: .7;
+  line-height: 1.5;
+}
+
+/* the "paper" always stays white */
+.sheet {
+  --sf: Lato, Carlito, "Helvetica Neue", Arial, sans-serif;
+  background: #fff;
+  color: #000;
+  width: 816px;
+  min-height: 1056px;
+  margin: 0 auto;
+  box-sizing: border-box;
+  padding: .5in;
+  font: 11pt/1.25 "Latin Modern Roman", "CMU Serif", "Computer Modern", Georgia, "Times New Roman", serif;
+  box-shadow: 0 2px 14px #0004;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+.sheet.sf {
+  font-family: var(--sf);
+}
+
+.sheet a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.sheet .c {
+  text-align: center;
+}
+
+.sheet .pb {
+  height: .7em;
+}
+
+.sheet h2 {
+  margin: .9em 0 .3em;
+  font-size: 1.44em;
+}
+
+.sheet.rs h2 {
+  font-size: 1.2em;
+  font-weight: 400;
+  border-bottom: 1px solid #000;
+  padding-bottom: 1px;
+  margin: .7em 0 .35em;
+}
+
+.sheet.sc h2 {
+  font-variant: small-caps;
+}
+
+.sheet .tt {
+  font-size: 1.73em;
+  font-weight: 700;
+}
+
+.sheet ul,
+.sheet ol {
+  margin: .15em 0 .2em;
+  padding-left: 1.5em;
+}
+
+.sheet ul.nb {
+  list-style: none;
+  padding-left: .15in;
+}
+
+.sheet li {
+  margin: 0 0 .15em;
+}
+
+.sheet table {
+  border-collapse: collapse;
+}
+
+.sheet table.w {
+  width: 100%;
+}
+
+.sheet td {
+  padding: 0;
+  vertical-align: top;
+}
+
+.sheet td.r {
+  text-align: right;
+}
+
+.sheet td.c {
+  text-align: center;
+}
+
+.sheet table.bd td {
+  border: 1px solid #000;
+  padding: 2px 8px;
+}
+
+.sheet .ic {
+  font-size: .8em;
+  border: 1px solid currentColor;
+  border-radius: 2px;
+  padding: 0 2px;
+  font-style: normal;
+}
+
+.sheet .ab {
+  margin: 1em 2.5em;
+  font-size: .9em;
+}
+
+.sheet .empty {
+  color: #888;
+  text-align: center;
+  margin-top: 30%;
+  font-family: system-ui, sans-serif;
+}
+
+.sheet .err {
+  color: #b00020;
+  font-family: monospace;
+}
+
+@media print {
+  html,
+  body {
+    height: auto;
+    background: #fff;
+  }
+
+  .app {
+    height: auto;
+    display: block;
+  }
+
+  .bar,
+  .ed {
+    display: none !important;
+  }
+
+  .wrap {
+    display: block;
+  }
+
+  .view {
+    padding: 0;
+    overflow: visible;
+  }
+
+  .sheet {
+    zoom: 1 !important;
+    box-shadow: none;
+    width: auto;
+    min-height: 0;
+    padding: 0 !important;
+    margin: 0;
+  }
+
+  .sheet li,
+  .sheet tr {
+    break-inside: avoid;
+  }
+
+  .sheet h2 {
+    break-after: avoid;
+  }
+}

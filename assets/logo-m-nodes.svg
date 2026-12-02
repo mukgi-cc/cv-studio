@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="512" height="512">
+  <title>M node logo</title>
+  <rect width="200" height="200" fill="#ffffff"/>
+  <g stroke="#000000" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" fill="none">
+    <!-- M spine -->
+    <polyline points="40,160 40,45 100,118 160,45 160,160"/>
+    <!-- center stem -->
+    <line x1="100" y1="118" x2="100" y2="160"/>
+  </g>
+  <!-- corner hubs (solid) -->
+  <g fill="#000000">
+    <circle cx="40" cy="45" r="15"/>
+    <circle cx="160" cy="45" r="15"/>
+    <circle cx="100" cy="118" r="15"/>
+  </g>
+  <!-- terminal nodes (hollow) -->
+  <g fill="#ffffff" stroke="#000000" stroke-width="8">
+    <circle cx="40" cy="160" r="11"/>
+    <circle cx="160" cy="160" r="11"/>
+    <circle cx="100" cy="160" r="9"/>
+  </g>
+</svg>
