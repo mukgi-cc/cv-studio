@@ -151,7 +151,31 @@
     return cursor;
   }
 
-  /* \textbf{role}\hfill date, optionally followed by an italic degree or company line */
+  /* the text after \hfill on an entry line: \textbf{x}, \textit{x}, \emph{x} or plain text to the end of the line */
+  function readRightSide(text, cursor) {
+    const styled = commandAt(text, cursor, 'textbf') ?? commandAt(text, cursor, 'textit') ?? commandAt(text, cursor, 'emph');
+    if (styled != null) {
+      const group = readBraceGroup(text, styled);
+      if (!group) return null;
+      const visible = visibleInner(text, group.start, group.end);
+      return visible.end > visible.start ? { start: visible.start, end: visible.end, next: group.next } : null;
+    }
+    if (text[cursor] === '\\' && /[a-zA-Z]/.test(text[cursor + 1] || '')) return null;
+    let end = cursor;
+    while (end < text.length && text[end] !== '\n') {
+      if (text[end] === '\\' && (text[end + 1] === '\\' || text.startsWith('par', end + 1))) break;
+      if (text[end] === '\\') {
+        end += 2;
+        continue;
+      }
+      end++;
+    }
+    const next = end;
+    while (end > cursor && /\s/.test(text[end - 1])) end--;
+    return end > cursor ? { start: cursor, end, next } : null;
+  }
+
+  /* \textbf{left} \hfill right — the first line of an entry (role and date, or organization and location) */
   function readRoleLine(text, index) {
     const boldEnd = commandAt(text, index, 'textbf');
     if (boldEnd == null) return null;
@@ -161,40 +185,26 @@
     const fill = commandAt(text, cursor, 'hfill');
     if (fill == null) return null;
     cursor = skipHorizontalSpace(text)(fill);
-    if (commandAt(text, cursor, 'textit') || commandAt(text, cursor, 'emph') || commandAt(text, cursor, 'hfill') || commandAt(text, cursor, 'textbf')) return null;
-    let end = cursor;
-    while (end < text.length && text[end] !== '\n') {
-      if (text[end] === '\\' && (text[end + 1] === '\\' || text.startsWith('par', end + 1))) break;
-      if (text[end] === '\\') {
-        end++;
-        continue;
-      }
-      end++;
-    }
-    while (end > cursor && /\s/.test(text[end - 1])) end--;
-    if (end <= cursor) return null;
-    return { role: visibleInner(text, name.start, name.end), date: { start: cursor, end }, next: end };
+    const right = readRightSide(text, cursor);
+    if (!right) return null;
+    return { role: visibleInner(text, name.start, name.end), date: { start: right.start, end: right.end }, next: right.next };
   }
 
+  /* the optional second line of an entry: \textit{left} \hfill right, or just \textit{left} */
   function readDegreeLine(text, index) {
     const lineStart = skipVerticalGap(text, index);
     const italicEnd = commandAt(text, lineStart, 'textit') ?? commandAt(text, lineStart, 'emph');
     if (italicEnd == null) return null;
     const degree = readBraceGroup(text, italicEnd);
     if (!degree) return null;
+    const left = visibleInner(text, degree.start, degree.end);
     let cursor = skipHorizontalSpace(text)(degree.next);
     const fill = commandAt(text, cursor, 'hfill');
-    if (fill == null) return null;
+    if (fill == null) return { degree: left, date: null, next: degree.next };
     cursor = skipHorizontalSpace(text)(fill);
-    const dateCommand = commandAt(text, cursor, 'textit') ?? commandAt(text, cursor, 'emph');
-    if (dateCommand == null) return null;
-    const date = readBraceGroup(text, dateCommand);
-    if (!date) return null;
-    return {
-      degree: { start: degree.start, end: degree.end },
-      date: { start: date.start, end: date.end },
-      next: date.next,
-    };
+    const right = readRightSide(text, cursor);
+    if (!right) return { degree: left, date: null, next: degree.next };
+    return { degree: left, date: { start: right.start, end: right.end }, next: right.next };
   }
 
   function splitDelimited(source, byRow) {
@@ -357,6 +367,172 @@
     return itemEnd > index ? { start: index, end: itemEnd } : null;
   }
 
+  /* ---- contact details under the name: (610) 555-5555 | \href{mailto:a@b.c}{a@b.c} | \href{...}{LinkedIn} ---- */
+
+  /* a separator between contact pieces at index, returning where it ends */
+  function separatorAt(text, index) {
+    const rest = text.slice(index, index + 24);
+    const match = /^(?:\\\\\*?(?:\s*\[[^\]]*\])?|\\newline(?![a-zA-Z])|\$\s*(?:\||\\vert|\\cdot|\\bullet|\\diamond(?:suit)?|\\star|\\circ)\s*\$|\\textbar(?![a-zA-Z])(?:\{\})?|\\textbullet(?![a-zA-Z])(?:\{\})?|\\(?:cdot|qquad|quad|hfill|enspace|emsp|par)(?![a-zA-Z])|\\(?:hspace|vspace)\*?\{[^}]*\}|[|&•·◦]|\n\s*\n)/.exec(rest);
+    return match ? index + match[0].length : null;
+  }
+
+  const looksLikeDate = (value) => /\b(19|20)\d{2}\b|\b20XX\b|\b\d{1,2}\/\d{2,4}\b|\bpresent\b|\bcurrent\b|\bnow\b|\b(jan(uary)?|feb(ruary)?|mar(ch)?|apr(il)?|may|june?|july?|aug(ust)?|sep(t(ember)?)?|oct(ober)?|nov(ember)?|dec(ember)?)\b\.?/i.test(value);
+
+  function linkLabel(url, text) {
+    const both = (url + ' ' + text).toLowerCase();
+    if (/^\s*mailto:/.test(url) || /@/.test(text)) return 'Email';
+    if (/^\s*tel:/.test(url)) return 'Phone';
+    if (/linkedin/.test(both)) return 'LinkedIn';
+    if (/github/.test(both)) return 'GitHub';
+    return 'Website';
+  }
+
+  function textLabel(value) {
+    const plain = value.replace(/[{}\\]/g, '').trim();
+    if (/@/.test(plain)) return 'Email';
+    if (/linkedin/i.test(plain)) return 'LinkedIn';
+    if (/github/i.test(plain)) return 'GitHub';
+    if (/^(https?:\/\/|www\.)|\.(com|org|net|io|dev|me|co|edu)\b/i.test(plain)) return 'Website';
+    if ((plain.match(/\d/g) || []).length >= 7 && /^[\d\s()+.\-–/x]+$/i.test(plain)) return 'Phone';
+    if (/,/.test(plain) && !/\d{4,}/.test(plain)) return 'Location';
+    return 'Contact';
+  }
+
+  /* split text[start,end) into contact pieces at top-level separators; a {group} that is a whole piece is split inside */
+  function contactPieces(text, start, end, out, pending) {
+    out = out || [];
+    pending = pending || { label: null };
+    let pieceStart = start;
+    let depth = 0;
+    const flush = (pieceEnd) => {
+      readContactPiece(text, pieceStart, pieceEnd, out, pending);
+    };
+    for (let index = start; index < end;) {
+      const character = text[index];
+      if (character === '\\' && !text.startsWith('\\\\', index)) {
+        const command = /^\\[a-zA-Z]+/.exec(text.slice(index, index + 30));
+        if (depth === 0 && separatorAt(text, index) != null) {
+          flush(index);
+          index = separatorAt(text, index);
+          pieceStart = index;
+          continue;
+        }
+        index += command ? command[0].length : 2;
+        continue;
+      }
+      if (character === '{') { depth++; index++; continue; }
+      if (character === '}') {
+        /* closing a group we started outside of (e.g. the name's {\Huge ...}) ends the current piece */
+        if (depth === 0) {
+          flush(index);
+          index++;
+          pieceStart = index;
+          continue;
+        }
+        depth--;
+        index++;
+        continue;
+      }
+      if (depth === 0) {
+        const after = separatorAt(text, index);
+        if (after != null) {
+          flush(index);
+          index = after;
+          pieceStart = index;
+          continue;
+        }
+      }
+      index++;
+    }
+    flush(end);
+    return out;
+  }
+
+  /* one contact piece: skip icons and size commands, then read a link, \url, bold label or plain text */
+  function readContactPiece(text, start, end, out, pending) {
+    let cursor = skipWhitespace(text, start);
+    while (end > cursor && /\s/.test(text[end - 1])) end--;
+    if (cursor >= end) return;
+    for (let guard = 0; guard < 6; guard++) {
+      const command = /^\\([a-zA-Z]+)\*?/.exec(text.slice(cursor, end));
+      if (!command || /^(href|url|textbf|textit|emph|underline|textsc|textsf|texttt)$/.test(command[1])) break;
+      cursor += command[0].length;
+      /* an icon or decoration may take arguments, e.g. \raisebox{-1pt}{\faPhone} */
+      while (text[cursor] === '{' || text[cursor] === '[') {
+        const close = text[cursor] === '{' ? readBraceGroup(text, cursor) : { next: text.indexOf(']', cursor) + 1 };
+        if (!close || close.next <= cursor || close.next > end) break;
+        cursor = close.next;
+      }
+      cursor = skipWhitespace(text, cursor);
+    }
+    if (cursor >= end) return;
+    /* a whole-piece {group}: split its inside (e.g. {\small a | b}) */
+    if (text[cursor] === '{') {
+      const group = readBraceGroup(text, cursor);
+      if (group && group.next >= end) {
+        contactPieces(text, group.start, group.end, out, pending);
+        return;
+      }
+    }
+    const take = (label) => { const chosen = pending.label || label; pending.label = null; return chosen; };
+    const hrefEnd = commandAt(text, cursor, 'href');
+    if (hrefEnd != null) {
+      const url = readBraceGroup(text, hrefEnd);
+      const shown = url && readBraceGroup(text, url.next);
+      if (shown && shown.next <= end) {
+        const visible = visibleInner(text, shown.start, shown.end);
+        const urlText = text.slice(url.start, url.end);
+        out.push({ label: take(linkLabel(urlText, text.slice(visible.start, visible.end))), link: true, start: visible.start, end: visible.end, url: { start: url.start, end: url.end }, mail: /^\s*mailto:/.test(urlText) });
+        return;
+      }
+    }
+    const urlEnd = commandAt(text, cursor, 'url');
+    if (urlEnd != null) {
+      const url = readBraceGroup(text, urlEnd);
+      if (url && url.next <= end) {
+        out.push({ label: take(textLabel(text.slice(url.start, url.end))), start: url.start, end: url.end });
+        return;
+      }
+    }
+    /* \textbf{Phone:} on its own labels the next piece; \textbf{Phone:} 555 labels the rest of this one */
+    const boldEnd = commandAt(text, cursor, 'textbf');
+    if (boldEnd != null) {
+      const bold = readBraceGroup(text, boldEnd);
+      if (bold && /:\s*$/.test(text.slice(bold.start, bold.end))) {
+        const label = text.slice(bold.start, bold.end).replace(/[:\s]+$/, '').replace(/\\/g, '');
+        if (skipWhitespace(text, bold.next) >= end) { pending.label = label; return; }
+        pending.label = label;
+        readContactPiece(text, bold.next, end, out, pending);
+        return;
+      }
+      if (bold && skipWhitespace(text, bold.next) >= end) {
+        const visible = visibleInner(text, bold.start, bold.end);
+        out.push({ label: take('Headline'), start: visible.start, end: visible.end });
+        return;
+      }
+    }
+    const visible = visibleInner(text, cursor, end);
+    if (visible.end <= visible.start) return;
+    const value = text.slice(visible.start, visible.end);
+    if (/^[\\{}\s]*$/.test(value)) return;
+    const guess = textLabel(value);
+    /* plain words first in the line (e.g. "Senior Designer") are the headline */
+    out.push({ label: take(guess === 'Contact' && !out.length ? 'Headline' : guess), start: visible.start, end: visible.end });
+  }
+
+  /* the contact block after the name: up to the next \section, environment boundary or blank line */
+  function contactRegionEnd(text, start) {
+    const firstContent = skipWhitespace(text, start);
+    const candidates = [
+      text.indexOf('\\section', start),
+      text.indexOf('\\end{', start),
+      text.indexOf('\\begin{', start),
+      (() => { const blank = /\n[ \t]*\n/g; blank.lastIndex = firstContent; const found = blank.exec(text); return found ? found.index : -1; })(),
+      Math.min(text.length, start + 800),
+    ].filter((position) => position >= 0);
+    return Math.min(...candidates);
+  }
+
   /* scan the LaTeX and list every editable piece, grouped into cards */
   function scan(source) {
     const masked = source.replace(/(^|[^\\])%.*$/gm, (full, prefix) => prefix + ' '.repeat(full.length - prefix.length));
@@ -382,6 +558,15 @@
       }
     };
     const hasName = () => !!(headerCard && headerCard.fields.some((field) => field.nameLine));
+    /* add contact pieces (phone, email, links...) to the header card */
+    const pushContacts = (pieces) => {
+      headerCard = headerCard || newCard('card', 'Header');
+      for (const piece of pieces) {
+        if (headerCard.fields.some((field) => field.start === piece.start)) continue;
+        const { label, ...rest } = piece;
+        headerCard.fields.push(Object.assign({ label }, rest));
+      }
+    };
     const pushLink = (card, label, info) => {
       if (info.link) card.fields.push({ label, link: true, start: info.start, end: info.end, url: info.url, mail: !!info.mail });
       else card.fields.push({ label, start: info.start, end: info.end });
@@ -398,6 +583,16 @@
     };
     const subheadingLabels = ['Organization / School', 'Right side, top (date or location)', 'Role / Degree', 'Right side, bottom (location or date)'];
     const inEducationSection = () => /education/i.test(sectionName);
+    /* label an entry's four corners by what they hold: dates on the right top mean "Role | Date",
+       otherwise it's "Organization | Location" over "Role | Date" */
+    const entryLabels = (topRight, bottomRight) => {
+      const topIsDate = topRight != null && looksLikeDate(masked.slice(topRight.start, topRight.end));
+      const bottomIsDate = bottomRight != null && looksLikeDate(masked.slice(bottomRight.start, bottomRight.end));
+      if (/referenc/i.test(sectionName)) return ['Reference', 'Reference (right)', 'Details', 'Details (right)'];
+      if (inEducationSection()) return ['School', topIsDate ? 'Date' : 'Location', 'Degree', bottomIsDate || topIsDate === false ? 'Date' : 'Location'];
+      if (topIsDate) return ['Role', 'Date', 'Organization', bottomIsDate ? 'Date' : 'Location'];
+      return ['Organization', 'Location', 'Role', bottomIsDate ? 'Date' : 'Location'];
+    };
     const commandPattern = /\\(section|resumeSubheading|resumeProjectHeading|resumeItem|entry|begin|item|href|textbf|Huge)(?![a-zA-Z])\*?/g;
     commandPattern.lastIndex = scanFrom;
     let match;
@@ -408,7 +603,10 @@
         const lines = !cards.some((card) => card.kind === 'sec') && bigName(masked, match.index, masked.length);
         if (lines) {
           pushNameLines(lines);
-          commandPattern.lastIndex = lines[lines.length - 1].next;
+          const contactStart = lines[lines.length - 1].next;
+          const contactEnd = contactRegionEnd(masked, contactStart);
+          pushContacts(contactPieces(masked, contactStart, contactEnd));
+          commandPattern.lastIndex = Math.max(contactStart, contactEnd);
         }
       } else if (command === 'section') {
         const range = readBraceGroup(masked, afterCommand);
@@ -481,16 +679,26 @@
           rows.push(splitDelimited(slice, false).map((cell) => ({ start: base + cell.start, end: base + cell.end })).filter((cell) => masked.slice(cell.start, cell.end).trim()));
         });
         let nameRow = -2;
+        const contactLabel = { label: null };
         for (let rowIndex = 0; rowIndex < rows.length; rowIndex++) {
           const cells = rows[rowIndex];
-          /* the name, or its next line when the previous row held the name too */
-          if (!cards.some((card) => card.kind === 'sec') && (!hasName() || nameRow === rowIndex - 1)) {
-            const lines = cells.map((cell) => bigName(masked, cell.start, cell.end)).find(Boolean);
-            if (lines) {
+          const beforeSections = !cards.some((card) => card.kind === 'sec');
+          /* the name, or its next line when the previous row held the name too; other cells in the row are contact details */
+          if (beforeSections && (!hasName() || nameRow === rowIndex - 1)) {
+            const nameCell = cells.findIndex((cell) => bigName(masked, cell.start, cell.end));
+            if (nameCell >= 0) {
+              const lines = bigName(masked, cells[nameCell].start, cells[nameCell].end);
               pushNameLines(lines);
+              pushContacts(contactPieces(masked, lines[lines.length - 1].next, cells[nameCell].end, [], contactLabel));
+              cells.forEach((cell, cellIndex) => { if (cellIndex !== nameCell) pushContacts(contactPieces(masked, cell.start, cell.end, [], contactLabel)); });
               nameRow = rowIndex;
               continue;
             }
+          }
+          /* rows of the header table after the name: contact details */
+          if (beforeSections && hasName()) {
+            cells.forEach((cell) => pushContacts(contactPieces(masked, cell.start, cell.end, [], contactLabel)));
+            continue;
           }
           const firstBold = boldCell(masked, cells[0] || { start: 0, end: 0 });
           if (cells.length >= 3 && firstBold && italicCell(masked, cells[1])) {
@@ -517,7 +725,7 @@
               continue;
             }
           }
-          const secondCell = firstBold && cells.length >= 2 && (plainCell(masked, cells[1]) || italicCell(masked, cells[1]));
+          const secondCell = firstBold && cells.length >= 2 && (plainCell(masked, cells[1]) || italicCell(masked, cells[1]) || boldCell(masked, cells[1]));
           if (secondCell) {
             const nextRow = rows[rowIndex + 1];
             const nextIsBold = nextRow && nextRow[0] && boldCell(masked, nextRow[0]);
@@ -525,7 +733,7 @@
             const nextSecond = nextFirst && nextRow[1] && (italicCell(masked, nextRow[1]) || plainCell(masked, nextRow[1]));
             const card = currentCard = newCard('card', '');
             card.first = true;
-            const labels = inEducationSection() ? ['School', 'Location', 'Degree', 'Date'] : ['Role', 'Date', 'Organization', 'Location'];
+            const labels = nextFirst ? entryLabels(secondCell, nextSecond || null) : (looksLikeDate(masked.slice(secondCell.start, secondCell.end)) ? ['Role', 'Date'] : ['Organization', 'Location']);
             card.fields.push({ label: labels[0], start: firstBold.start, end: firstBold.end }, { label: labels[1], start: secondCell.start, end: secondCell.end });
             if (nextFirst) {
               card.fields.push({ label: labels[2], start: nextFirst.start, end: nextFirst.end });
@@ -629,20 +837,16 @@
           const degree = readDegreeLine(masked, role.next);
           const card = currentCard = newCard('card', '');
           card.first = true;
+          const labels = degree ? entryLabels(role.date, degree.date) : (looksLikeDate(masked.slice(role.date.start, role.date.end)) ? ['Role', 'Date'] : ['Organization', 'Location']);
+          card.fields.push(
+            { label: labels[0], start: role.role.start, end: role.role.end },
+            { label: labels[1], start: role.date.start, end: role.date.end },
+          );
           if (degree) {
-            const labels = inEducationSection() ? ['School', 'Location', 'Degree', 'Date'] : ['Role', 'Date', 'Organization', 'Location'];
-            card.fields.push(
-              { label: labels[0], start: role.role.start, end: role.role.end },
-              { label: labels[1], start: role.date.start, end: role.date.end },
-              { label: labels[2], start: degree.degree.start, end: degree.degree.end },
-              { label: labels[3], start: degree.date.start, end: degree.date.end },
-            );
+            card.fields.push({ label: labels[2], start: degree.degree.start, end: degree.degree.end });
+            if (degree.date) card.fields.push({ label: labels[3], start: degree.date.start, end: degree.date.end });
             commandPattern.lastIndex = degree.next;
           } else {
-            card.fields.push(
-              { label: 'Role', start: role.role.start, end: role.role.end },
-              { label: 'Date', start: role.date.start, end: role.date.end },
-            );
             commandPattern.lastIndex = role.next;
           }
           continue;
@@ -671,8 +875,61 @@
     return cards;
   }
 
-  const readFieldText = (source, start, end) => source.slice(start, end).replace(/\\([&%#])/g, '$1');
-  const escapeSpecials = (value) => value.replace(/(?<!\\)([&%#])/g, '\\$1');
+  /* Field text is shown without LaTeX markup: \textbf{x} as **x**, \textit{x} / \emph{x} as *x*,
+     and escaped characters (\& \% \# \_ \$) as plain characters. Typing converts it all back.
+     Other commands (e.g. \href{...}{...}) and real math ($x^2$) are shown and kept as they are. */
+  const PROTECTED = /\\[a-zA-Z]+\*?(?:\[[^\]]*\])?(?:\{[^{}]*\})*|\$(?:[^$\n]*[\\^_{}][^$\n]*|\s*[|·•=<>~+\-*/]\s*)\$/y;
+
+  function readFieldText(source, start, end) {
+    const text = source.slice(start, end);
+    let out = '';
+    for (let index = 0; index < text.length;) {
+      const style = /^\\(textbf|textit|emph)\{([^{}]*)\}/.exec(text.slice(index));
+      if (style) {
+        const marker = style[1] === 'textbf' ? '**' : '*';
+        out += marker + style[2].replace(/\\([&%#_$])/g, '$1') + marker;
+        index += style[0].length;
+        continue;
+      }
+      if (text[index] === '\\' && /[&%#_$]/.test(text[index + 1] || '')) {
+        out += text[index + 1];
+        index += 2;
+        continue;
+      }
+      PROTECTED.lastIndex = index;
+      const kept = PROTECTED.exec(text);
+      if (kept && kept[0].length) {
+        out += kept[0];
+        index += kept[0].length;
+        continue;
+      }
+      out += text[index++];
+    }
+    return out;
+  }
+
+  function escapeSpecials(value) {
+    let out = '';
+    for (let index = 0; index < value.length;) {
+      if (value[index] === '\\' && /[&%#_${}]/.test(value[index + 1] || '')) {
+        out += value.slice(index, index + 2);
+        index += 2;
+        continue;
+      }
+      PROTECTED.lastIndex = index;
+      const kept = PROTECTED.exec(value);
+      if (kept && kept[0].length) {
+        out += kept[0];
+        index += kept[0].length;
+        continue;
+      }
+      const character = value[index++];
+      out += /[&%#_$]/.test(character) ? '\\' + character : character;
+    }
+    return out
+      .replace(/\*\*([^*\n]+?)\*\*/g, '\\textbf{$1}')
+      .replace(/(^|[^*\w])\*([^*\s][^*\n]*?)\*(?![*\w])/g, '$1\\textit{$2}');
+  }
 
   function bracesAreBalanced(value) {
     let depth = 0;
@@ -715,7 +972,7 @@
         return;
       }
       const firstField = card.fields[0];
-      const title = card.first && firstField ? readFieldText(source, firstField.start, firstField.end) : card.title;
+      const title = card.first && firstField ? readFieldText(source, firstField.start, firstField.end).replace(/\*+/g, '') : card.title;
       html += `<div class="card"><div class="ttl">${escapeAttribute(title || 'Entry')}</div>`;
       card.fields.forEach((field, fieldIndex) => {
         if (field.skill) html += `<div class="two"><div>${inputMarkup(cardIndex, fieldIndex, 'l', 'Category', readFieldText(source, field.labelStart, field.labelEnd))}</div><div>${inputMarkup(cardIndex, fieldIndex, 'v', 'Items', readFieldText(source, field.start, field.end))}</div></div>`;
