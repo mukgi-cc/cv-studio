@@ -15,6 +15,7 @@
     <h1>CV Studio</h1>
     <button id="up">Upload .tex</button>
     <input id="file" type="file" accept=".tex,.txt,text/plain" hidden>
+    <button id="img">Import from image</button>
     <button id="smp">Load sample</button>
     <span id="fn"></span>
     <span class="sp"></span>
@@ -38,7 +39,48 @@
     <div class="view" id="view"><div class="sheet" id="sheet"></div></div>
   </div>
 </div>
+
+<dialog id="imp" aria-labelledby="imp-title">
+  <div class="imp-head">
+    <h2 id="imp-title">Import from an image</h2>
+    <button id="imp-close" class="x" aria-label="Close">×</button>
+  </div>
+  <p class="imp-lead">Turn a screenshot of any resume into an editable file, using a free AI chatbot. Your image stays in your browser: this page never uploads it.</p>
+
+  <ol class="imp-steps">
+    <li>
+      <h3>Add your screenshot</h3>
+      <div class="imp-drop" id="imp-drop">
+        <img id="imp-thumb" alt="Your resume screenshot">
+        <div class="imp-empty">Drop an image here, paste it (Ctrl+V), or <button id="imp-pick" class="link">choose a file</button></div>
+        <div class="imp-has"><span id="imp-name"></span> <button id="imp-copy-img">Copy image</button></div>
+      </div>
+      <input id="imp-file" type="file" accept="image/*" hidden>
+    </li>
+    <li>
+      <h3>Copy the prompt</h3>
+      <button id="imp-copy" class="pri">Copy prompt</button>
+      <details id="imp-details"><summary>See the prompt</summary><pre id="imp-prompt-text"></pre></details>
+    </li>
+    <li>
+      <h3>Open a chatbot, paste the prompt, attach the screenshot and send</h3>
+      <div class="imp-bots" id="imp-bots"></div>
+    </li>
+    <li>
+      <h3>Paste the LaTeX it gives you</h3>
+      <textarea id="imp-latex" spellcheck="false" placeholder="Paste the chatbot's code here…"></textarea>
+      <div class="imp-actions">
+        <button id="imp-paste">Paste from clipboard</button>
+        <span class="sp"></span>
+        <button id="imp-open" class="pri">Open in editor</button>
+      </div>
+    </li>
+  </ol>
+  <p class="imp-status" id="imp-status" role="status"></p>
+</dialog>
+
 <script src="viewer.js"></script>
 <script src="fields.js"></script>
+<script src="importer.js"></script>
 </body>
 </html>

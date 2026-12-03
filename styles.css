@@ -407,7 +407,221 @@ textarea {
   font-family: monospace;
 }
 
+/* Import from image dialog */
+#imp {
+  width: min(640px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  padding: 20px 22px;
+  border: 1px solid var(--bd);
+  border-radius: 14px;
+  background: var(--pn);
+  color: var(--fg);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, .35);
+}
+
+#imp::backdrop {
+  background: rgba(0, 0, 0, .5);
+}
+
+.imp-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.imp-head h2 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.imp-head .x {
+  border: 0;
+  background: none;
+  font-size: 22px;
+  line-height: 1;
+  padding: 4px 8px;
+}
+
+.imp-lead {
+  margin: 6px 0 16px;
+  opacity: .75;
+}
+
+.imp-steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+  display: grid;
+  gap: 18px;
+}
+
+.imp-steps > li {
+  counter-increment: step;
+  position: relative;
+  padding-left: 36px;
+}
+
+.imp-steps > li::before {
+  content: counter(step);
+  position: absolute;
+  left: 0;
+  top: -1px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  font-weight: 700;
+  background: var(--ac);
+  color: var(--ac2);
+}
+
+.imp-steps h3 {
+  margin: 0 0 8px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.imp-drop {
+  border: 1.5px dashed var(--bd);
+  border-radius: 10px;
+  padding: 14px;
+  text-align: center;
+  transition: border-color .15s, background .15s;
+}
+
+.imp-drop.over {
+  border-color: var(--ac);
+  background: color-mix(in srgb, var(--ac) 8%, transparent);
+}
+
+.imp-drop img {
+  display: none;
+  max-width: 100%;
+  max-height: 160px;
+  margin: 0 auto 10px;
+  border-radius: 6px;
+  border: 1px solid var(--bd);
+}
+
+.imp-drop .imp-has {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 13px;
+}
+
+.imp-drop.has img {
+  display: block;
+}
+
+.imp-drop.has .imp-has {
+  display: flex;
+}
+
+.imp-drop.has .imp-empty {
+  display: none;
+}
+
+button.link {
+  border: 0;
+  background: none;
+  padding: 0;
+  color: var(--ac);
+  text-decoration: underline;
+}
+
+#imp details {
+  margin-top: 8px;
+  font-size: 13px;
+}
+
+#imp summary {
+  cursor: pointer;
+  opacity: .8;
+}
+
+#imp pre {
+  max-height: 180px;
+  overflow: auto;
+  white-space: pre-wrap;
+  font-size: 12px;
+  padding: 10px;
+  margin: 8px 0 0;
+  border: 1px solid var(--bd);
+  border-radius: 8px;
+  background: var(--bg);
+}
+
+.imp-bots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+a.btn {
+  display: inline-block;
+  color: var(--fg);
+  text-decoration: none;
+  background: var(--pn);
+  border: 1px solid var(--bd);
+  border-radius: 8px;
+  padding: 6px 12px;
+}
+
+a.btn:hover,
+button:hover {
+  border-color: var(--ac);
+}
+
+#imp-latex {
+  width: 100%;
+  min-height: 110px;
+  box-sizing: border-box;
+  resize: vertical;
+  font: 12px/1.4 ui-monospace, Consolas, monospace;
+  color: var(--fg);
+  background: var(--bg);
+  border: 1px solid var(--bd);
+  border-radius: 8px;
+  padding: 8px 10px;
+}
+
+.imp-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.imp-actions .sp {
+  flex: 1;
+}
+
+.imp-status {
+  margin: 14px 0 0;
+  min-height: 1em;
+  font-size: 13px;
+}
+
+.imp-status:empty {
+  display: none;
+}
+
+.imp-status.bad {
+  color: #d93a3a;
+}
+
 @media print {
+  #imp {
+    display: none !important;
+  }
+
   html,
   body {
     height: auto;

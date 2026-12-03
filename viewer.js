@@ -620,7 +620,10 @@ document.addEventListener('dragleave', (event) => {
 document.addEventListener('drop', (event) => {
   event.preventDefault();
   document.body.classList.remove('drag');
-  loadFile(event.dataTransfer.files[0]);
+  const file = event.dataTransfer.files[0];
+  /* an image dropped anywhere on the page goes to "Import from image" */
+  if (file && file.type.startsWith('image/') && window.openImageImport) window.openImageImport(file);
+  else loadFile(file);
 });
 window.addEventListener('resize', fitSheet);
 build();
