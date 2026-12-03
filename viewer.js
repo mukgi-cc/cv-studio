@@ -560,7 +560,10 @@ function applyMargins() {
 }
 
 function fitSheet() {
-  select('#sheet').style.zoom = Math.min(1, (select('#view').clientWidth - 24) / 816);
+  const width = select('#view').clientWidth;
+  if (!width) return; /* preview hidden (phone Edit view): keep the last zoom */
+  const actualSize = document.body.classList.contains('zoom-full');
+  select('#sheet').style.zoom = actualSize ? 1 : Math.min(1, (width - 24) / 816);
 }
 
 async function loadFile(file) {
@@ -626,4 +629,46 @@ document.addEventListener('drop', (event) => {
   else loadFile(file);
 });
 window.addEventListener('resize', fitSheet);
+
+/* ---- phones: Edit / Preview switcher, "More" menu, preview zoom ---- */
+function showMobileView(preview) {
+  document.body.classList.toggle('m-preview', preview);
+  select('#m-edit').classList.toggle('on', !preview);
+  select('#m-view').classList.toggle('on', preview);
+  select('#m-edit').setAttribute('aria-pressed', String(!preview));
+  select('#m-view').setAttribute('aria-pressed', String(preview));
+  if (preview) fitSheet();
+}
+select('#m-edit').onclick = () => showMobileView(false);
+select('#m-view').onclick = () => showMobileView(true);
+
+const moreMenu = select('#more');
+const moreButton = select('#mo');
+function setMoreOpen(open) {
+  moreMenu.classList.toggle('open', open);
+  moreButton.setAttribute('aria-expanded', String(open));
+}
+moreButton.onclick = (event) => {
+  event.stopPropagation();
+  setMoreOpen(!moreMenu.classList.contains('open'));
+};
+/* close the menu after choosing an action, tapping elsewhere, or pressing Escape */
+moreMenu.addEventListener('click', (event) => {
+  if (event.target.closest('button')) setMoreOpen(false);
+});
+moreMenu.addEventListener('change', () => setMoreOpen(false));
+document.addEventListener('click', (event) => {
+  if (moreMenu.classList.contains('open') && !moreMenu.contains(event.target)) setMoreOpen(false);
+});
+document.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape') setMoreOpen(false);
+});
+
+select('#zm').onclick = () => {
+  const actualSize = document.body.classList.toggle('zoom-full');
+  select('#zm').textContent = actualSize ? 'Fit' : '100%';
+  select('#zm').setAttribute('aria-pressed', String(actualSize));
+  fitSheet();
+};
+
 build();

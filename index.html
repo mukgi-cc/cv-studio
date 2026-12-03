@@ -13,20 +13,24 @@
 <div class="app">
   <div class="bar">
     <h1>CV Studio</h1>
-    <button id="up">Upload .tex</button>
+    <button id="up"><span class="full">Upload .tex</span><span class="short">Upload</span></button>
     <input id="file" type="file" accept=".tex,.txt,text/plain" hidden>
-    <button id="img">Import from image</button>
-    <button id="smp">Load sample</button>
-    <span id="fn"></span>
-    <span class="sp"></span>
-    <select id="mg" title="Page margins">
-      <option value="auto">Margins: auto</option>
-      <option value="0.5">0.5 in</option>
-      <option value="0.75">0.75 in</option>
-      <option value="1">1 in</option>
-    </select>
-    <button id="tg">Source</button>
-    <button id="pr" class="pri">Print / Save as PDF</button>
+    <button id="img"><span class="full">Import from image</span><span class="short">Image</span></button>
+    <!-- secondary actions: inline on desktop, a "More" menu on phones -->
+    <div class="more" id="more">
+      <button id="smp">Load sample</button>
+      <span id="fn"></span>
+      <span class="sp"></span>
+      <select id="mg" title="Page margins">
+        <option value="auto">Margins: auto</option>
+        <option value="0.5">0.5 in</option>
+        <option value="0.75">0.75 in</option>
+        <option value="1">1 in</option>
+      </select>
+      <button id="tg">Source</button>
+    </div>
+    <button id="mo" class="mo" aria-label="More actions" aria-haspopup="true" aria-expanded="false" aria-controls="more">⋯</button>
+    <button id="pr" class="pri"><span class="full">Print / Save as PDF</span><span class="short">PDF</span></button>
   </div>
   <div class="wrap" id="wrap">
    
@@ -36,8 +40,16 @@
         <textarea id="src" spellcheck="false" placeholder="Paste LaTeX here, or upload a .tex file…"></textarea>
       </div>
 
-    <div class="view" id="view"><div class="sheet" id="sheet"></div></div>
+    <div class="view" id="view">
+      <button id="zm" class="zm" aria-pressed="false">100%</button>
+      <div class="sheet" id="sheet"></div>
+    </div>
   </div>
+  <!-- phones: switch between editing and the preview -->
+  <nav class="mtabs" aria-label="View">
+    <button id="m-edit" class="on" aria-pressed="true">Edit</button>
+    <button id="m-view" aria-pressed="false">Preview</button>
+  </nav>
 </div>
 
 <dialog id="imp" aria-labelledby="imp-title">

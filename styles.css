@@ -134,20 +134,16 @@ textarea {
   outline-offset: -8px;
 }
 
-@media (max-width: 800px) {
-  .wrap {
-    grid-template-columns: 1fr;
-    grid-template-rows: 200px 1fr;
-  }
+/* desktop: phone-only controls are hidden and the secondary actions sit inline in the bar */
+.short,
+.mo,
+.mtabs,
+.zm {
+  display: none;
+}
 
-  .ed {
-    border-right: 0;
-    border-bottom: 1px solid var(--bd);
-  }
-
-  .wrap.noed {
-    grid-template-rows: 1fr;
-  }
+.more {
+  display: contents;
 }
 
 /* ---- form editor ---- */
@@ -409,6 +405,7 @@ textarea {
 
 /* Import from image dialog */
 #imp {
+  box-sizing: border-box;
   width: min(640px, calc(100vw - 32px));
   max-height: calc(100dvh - 32px);
   padding: 20px 22px;
@@ -617,9 +614,191 @@ button:hover {
   color: #d93a3a;
 }
 
-@media print {
+/* ---- phones and small tablets ---- */
+@media (max-width: 800px) {
+  /* one row: title, Upload, Image, More, PDF */
+  .bar {
+    position: relative;
+    flex-wrap: nowrap;
+    gap: 6px;
+    padding: 8px 10px;
+  }
+
+  .bar h1 {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .full {
+    display: none;
+  }
+
+  .short {
+    display: inline;
+  }
+
+  /* finger-sized controls */
+  button,
+  select,
+  a.btn {
+    min-height: 40px;
+    padding: 8px 12px;
+    font-size: 15px;
+  }
+
+  .bar button {
+    padding: 8px 10px;
+    white-space: nowrap;
+  }
+
+  .mo {
+    display: inline-block;
+    font-size: 20px;
+    line-height: 1;
+  }
+
+  /* the "More" menu drops down from the bar */
+  .more {
+    display: none;
+    position: absolute;
+    top: calc(100% + 4px);
+    right: 10px;
+    z-index: 20;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    min-width: 220px;
+    padding: 10px;
+    background: var(--pn);
+    border: 1px solid var(--bd);
+    border-radius: 12px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, .3);
+  }
+
+  .more.open {
+    display: flex;
+  }
+
+  .more .sp,
+  .more #tg,
+  .more #fn:empty {
+    display: none;
+  }
+
+  .more #fn {
+    order: -1;
+    padding: 0 4px 4px;
+    font-size: 12px;
+    overflow-wrap: anywhere;
+  }
+
+  .more button,
+  .more select {
+    width: 100%;
+    text-align: left;
+  }
+
+  /* one view at a time: Edit or Preview */
+  .wrap,
+  .wrap.noed {
+    grid-template-columns: 1fr;
+    grid-template-rows: 1fr;
+  }
+
+  .ed {
+    border-right: 0;
+  }
+
+  body:not(.m-preview) .view,
+  body.m-preview .ed {
+    display: none;
+  }
+
+  body:not(.m-preview) .wrap.noed .ed {
+    display: flex;
+  }
+
+  .mtabs {
+    display: flex;
+    gap: 8px;
+    padding: 8px 10px;
+    background: var(--pn);
+    border-top: 1px solid var(--bd);
+  }
+
+  .mtabs button {
+    flex: 1;
+    font-weight: 600;
+  }
+
+  .mtabs button.on,
+  .tabs button.on {
+    background: var(--ac);
+    color: var(--ac2);
+    border-color: var(--ac);
+  }
+
+  .tabs button {
+    flex: 1;
+  }
+
+  /* preview: Fit / 100% toggle floats over the page */
+  .view {
+    padding: 10px 8px;
+  }
+
+  .zm {
+    display: block;
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    width: max-content;
+    margin: 0 0 8px auto;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, .25);
+  }
+
+  /* 16px text stops iPhones zooming in when a field is tapped */
+  .form input,
+  .form .form-ta,
+  #src,
+  #imp-latex {
+    font-size: 16px;
+  }
+
+  .form input {
+    padding: 9px 10px;
+  }
+
   #imp {
+    width: calc(100vw - 20px);
+    padding: 16px;
+  }
+
+  .form .two,
+  .form .two.eq {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+
+  .form .x {
+    min-width: 40px;
+  }
+}
+
+@media print {
+  #imp,
+  .mtabs,
+  .zm {
     display: none !important;
+  }
+
+  /* print the page even when the phone is on the Edit view */
+  .view {
+    display: block !important;
   }
 
   html,
