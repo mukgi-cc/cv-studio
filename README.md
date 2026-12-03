@@ -45,3 +45,7 @@ After a minute or two the site is live at `https://<username>.github.io/<reposit
 | `fields.js` | Finds editable pieces (name, sections, entries, bullets, skills) and builds the form |
 | `importer.js` | The **Import from image** dialog and its chatbot prompt |
 | `assets/` | Icon and images |
+
+## Overall Workflow
+<img width="910" height="410" alt="image" src="https://github.com/user-attachments/assets/f7243912-ffce-4a97-ae0c-44792d524285" />
+
