@@ -6,7 +6,7 @@
 <title>CV Studio</title>
 <meta name="description" content="Edit a LaTeX resume or CV in your browser with simple form fields, preview it live, and save it as a PDF.">
 <link rel="icon" type="image/svg+xml" href="assets/logo-m-nodes.svg">
-<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="styles.css?v=2">
 <style id="pg">@page{size:letter;margin:.5in}</style>
 </head>
 <body>
@@ -15,7 +15,7 @@
     <h1>CV Studio</h1>
     <button id="up"><span class="full">Upload .tex</span><span class="short">Upload</span></button>
     <input id="file" type="file" accept=".tex,.txt,text/plain" hidden>
-    <button id="img"><span class="full">Import from image</span><span class="short">Image</span></button>
+    <button id="img"><span class="full">Import image</span><span class="short">Image</span></button>
     <!-- secondary actions: inline on desktop, a "More" menu on phones -->
     <div class="more" id="more">
       <button id="smp">Load sample</button>
@@ -91,8 +91,8 @@
   <p class="imp-status" id="imp-status" role="status"></p>
 </dialog>
 
-<script src="viewer.js"></script>
-<script src="fields.js"></script>
-<script src="importer.js"></script>
+<script src="viewer.js?v=2"></script>
+<script src="fields.js?v=2"></script>
+<script src="importer.js?v=2"></script>
 </body>
 </html>
